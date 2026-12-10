@@ -1,0 +1,14 @@
+[project]
+name = "image-analytics-service"
+version = "0.1.0"
+description = "Учебный микросервис визуальной аналитики: от изображения к отчёту"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26,<2.0",
+    "pillow>=10.0",
+]
+
+[tool.uv]
+# Это приложение, а не библиотека: uv не должен собирать и устанавливать пакет.
+package = false
