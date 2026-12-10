@@ -8,17 +8,20 @@
 
 ## Текущий статус
 
-✅ **Занятие 2 — «Знакомство с паттернами программирования»**
+✅ **Занятия 2–4 — блок паттернов проектирования**
 
-Реализовано:
+| Паттерн | Реализация | Назначение |
+|---------|-----------|------------|
+| Singleton | `ModelRegistry` | веса моделей загружаются один раз на процесс |
+| Factory | `ClassifierFactory` | выбор модели по строке конфигурации |
+| Adapter | `FilePathAdapter`, `NumpyArrayAdapter`, `PreparedImageAdapter` | единый вход `predict()` для пути, `ndarray` и `ImageInput` |
+| Repository | `ResultRepository`, `InMemoryRepository` | абстракция хранилища результатов |
+| Decorator | `log_execution` | логирование и замер времени вызовов |
+| Strategy | `ClassificationStrategy`, `DetectionStrategy` | взаимозаменяемые режимы анализа |
 
-- каркас пакета `app/` и модулей `app/patterns/`;
-- **Singleton** — `ModelRegistry`: кэш загруженных моделей;
-- **Factory** — `ClassifierFactory`: создание классификатора по имени модели;
-- **Adapter** — единый `predict()` для пути к файлу и `numpy.ndarray`
-  (задание занятия);
-- демонстрационный скрипт `scripts/demo_lesson02.py`;
-- документация: этот файл и [docs/lesson02_patterns.md](docs/lesson02_patterns.md).
+Дополнительно собран конвейер `classify_image()` (Занятие 4):
+Adapter → Factory → Singleton → Repository, а `AnalysisService` связывает
+любую стратегию с репозиторием.
 
 ## Требования
 
@@ -30,6 +33,7 @@
 ```powershell
 uv sync                              # создать .venv и установить зависимости
 uv run python -m scripts.demo_lesson02
+uv run python -m scripts.demo_lesson03
 ```
 
 `uv sync` создаёт/обновляет `.venv` и `uv.lock` по данным `pyproject.toml`.
@@ -51,16 +55,25 @@ uv lock --upgrade       # обновить lock-файл
 ```
 app/
 ├── __init__.py
-└── patterns/
-    ├── __init__.py
-    ├── singleton.py     # ModelRegistry — Singleton
-    ├── factory.py       # BaseClassifier, MobileNet/ResNet, ClassifierFactory
-    └── adapter.py       # ImageInput, FilePathAdapter, NumpyArrayAdapter
+├── patterns/
+│   ├── singleton.py     # ModelRegistry — Singleton
+│   ├── factory.py       # BaseClassifier, MobileNet/ResNet, ClassifierFactory
+│   ├── adapter.py       # ImageInput и адаптеры входа
+│   ├── repository.py    # ResultRepository, InMemoryRepository
+│   ├── decorators.py    # @log_execution
+│   └── strategy.py      # AnalysisStrategy: классификация / детекция
+└── core/
+    ├── classifier.py    # classify_image(): конвейер + сохранение
+    ├── service.py       # AnalysisService: Strategy + Repository
+    └── detector.py      # Detector: заготовка детектора (ЛР2)
 scripts/
-└── demo_lesson02.py     # демонстрация всех трёх паттернов
-data/samples/            # демо-изображение (создаётся скриптом при первом запуске)
+├── demo_lesson02.py     # Singleton, Factory, Adapter
+├── demo_lesson03.py     # Repository, Decorator, Strategy, конвейер
+└── samples.py           # генерация демо-изображения
+data/samples/            # демо-картинка (создаётся скриптами)
 docs/
-└── lesson02_patterns.md # подробная документация по занятию
+├── lesson02_patterns.md
+└── lesson03_04_patterns_practice.md
 introduction.md          # программа курса
 pyproject.toml           # метаданные и зависимости проекта
 uv.lock                  # зафиксированные версии зависимостей
@@ -69,6 +82,28 @@ uv.lock                  # зафиксированные версии зави�
 
 ## Использование
 
+### Конвейер классификации (Занятие 4)
+
+```python
+from app.core.classifier import classify_image
+
+result = classify_image("data/samples/lesson02_demo.png", "mobilenet")
+print(result["id"], result["predictions"][:3])
+```
+
+### Выбор стратегии анализа
+
+```python
+from app.core.classifier import service, repository
+
+detection = service.detect("data/samples/lesson02_demo.png", conf_threshold=0.3)
+print(detection["total_objects"], detection["detections"][:2])
+
+print(repository.list_all())   # результаты обоих режимов
+```
+
+### Прямая работа с паттернами
+
 ```python
 import numpy as np
 
@@ -76,47 +111,27 @@ from app.patterns import ClassifierFactory
 
 classifier = ClassifierFactory.create("mobilenet")
 
-# 1) путь к файлу
-top5 = classifier.predict("data/samples/lesson02_demo.png")
-
-# 2) numpy-массив формы (H, W, 3)
-array = np.zeros((240, 320, 3), dtype=np.uint8)
-top3 = classifier.predict(array, top_k=3)
+top5 = classifier.predict("data/samples/lesson02_demo.png")   # путь
+top3 = classifier.predict(np.zeros((240, 320, 3), dtype=np.uint8), top_k=3)
 ```
 
-Оба вызова идут через один и тот же `predict()`: адаптер приводит вход
-к `ImageInput`, а классификатор не ветвится по типу данных.
+## Документация
 
-Пример ответа:
-
-```python
-[
-    {"class": "butterfly", "probability": 0.4241},
-    {"class": "ladybug", "probability": 0.307},
-    {"class": "bee", "probability": 0.1664},
-]
-```
-
-## Реализованные паттерны
-
-| Паттерн | Класс | Зачем нужен |
-|---------|-------|-------------|
-| Singleton | `ModelRegistry` | Веса моделей загружаются ровно один раз на процесс |
-| Factory | `ClassifierFactory` | Выбор модели по строке конфигурации без правки обработчика |
-| Adapter | `FilePathAdapter`, `NumpyArrayAdapter` | Единый вход `predict()` для пути и `ndarray` |
-
-Подробное описание, схема взаимодействия и ограничения —
-в [docs/lesson02_patterns.md](docs/lesson02_patterns.md).
+- [docs/lesson02_patterns.md](docs/lesson02_patterns.md) — Singleton, Factory,
+  Adapter (Занятие 2).
+- [docs/lesson03_04_patterns_practice.md](docs/lesson03_04_patterns_practice.md) —
+  Repository, Decorator, Strategy и конвейер (Занятия 3–4).
 
 ## Ограничения текущего этапа
 
-- инференс — детерминированная заглушка (`_simulate`): настоящие веса
-  MobileNetV3 / ResNet50 подключаются на Занятии 4 (ЛР1);
-- хранение результатов появится на Занятии 3 (`Repository`), БД — на Занятии 17;
+- классификация — детерминированная заглушка (`_simulate`), настоящие веса
+  MobileNetV3 / ResNet50 подключаются на Занятии 4+ (ЛР1);
+- детектор — имитация без YOLO; реальный инференс ЛР2 будет добавлен позже;
+- репозиторий хранит данные в памяти процесса; БД появится на Занятии 17;
 - REST API на FastAPI — с Занятия 10;
 - тесты на pytest — с Занятия 8.
 
 ## Дальше по плану
 
-**Занятие 3:** Repository (абстракция хранилища), Decorator (`@log_execution`),
-Strategy (выбор режима анализа).
+**Занятия 5–6:** углублённое изучение декораторов — `@cache_result`,
+`@validate_image`, `@retry`, `@measure_latency`.

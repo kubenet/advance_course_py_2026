@@ -109,7 +109,18 @@ class NumpyArrayAdapter(ImageInputAdapter):
         return ImageInput(array=image, source="<ndarray>", origin="array")
 
 
+class PreparedImageAdapter(ImageInputAdapter):
+    """``ImageInput`` -> ``ImageInput`` (идемпотентное преобразование)."""
+
+    def can_adapt(self, image: Any) -> bool:
+        return isinstance(image, ImageInput)
+
+    def adapt(self, image: ImageInput) -> ImageInput:
+        return image
+
+
 _DEFAULT_ADAPTERS: tuple[ImageInputAdapter, ...] = (
+    PreparedImageAdapter(),
     FilePathAdapter(),
     NumpyArrayAdapter(),
 )

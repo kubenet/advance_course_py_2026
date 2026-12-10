@@ -43,12 +43,13 @@ class ImageInput:
     origin: str         # "file" | "array"
 ```
 
-Два адаптера реализуют общий интерфейс `ImageInputAdapter`:
+Адаптеры реализуют общий интерфейс `ImageInputAdapter`:
 
 | Адаптер | Вход | Что делает |
 |---------|------|------------|
 | `FilePathAdapter` | `str`, `pathlib.Path` | проверяет расширение и наличие файла, читает изображение через Pillow (RGB) |
 | `NumpyArrayAdapter` | `np.ndarray` | проверяет форму `(H, W, 3)` и числовой dtype, передаёт массив как есть |
+| `PreparedImageAdapter` | `ImageInput` | возвращает уже нормализованный вход без изменений (добавлен на Занятии 3) |
 
 Функция `adapt_image(image)` перебирает адаптеры, вызывает первый подходящий
 (`can_adapt`) и возвращает `ImageInput`. Если тип не поддержан — бросает
@@ -75,6 +76,7 @@ class BaseClassifier(ABC):
 | Вход | Результат |
 |------|-----------|
 | `.jpg/.jpeg/.png/.bmp`, файл существует | `ImageInput` |
+| готовый `ImageInput` | возвращается без изменений |
 | другое расширение | `ValueError: Формат '...' не поддерживается...` |
 | файл не найден | `ValueError: Файл не найден: ...` |
 | `ndarray` не формы `(H, W, 3)` | `ValueError: ожидается RGB-изображение формы (H, W, 3)...` |
@@ -177,12 +179,16 @@ uv run python -m scripts.demo_lesson02
 
 2. Factory — создание классификаторов по имени
 [ModelRegistry] Загрузка модели: mobilenet
+[LOG] create выполнен за 0.0000 с
    mobilenet -> MobileNetV3
 [ModelRegistry] Загрузка модели: resnet
+[LOG] create выполнен за 0.0000 с
    resnet    -> ResNet50
+[LOG] create выполнен за 0.0000 с
    Неизвестная модель -> ValueError: Неизвестная модель: efficientnet. Доступные: mobilenet, resnet
 
 3. Adapter — единый predict() для пути и ndarray
+[LOG] create выполнен за 0.0000 с
    Вход: путь (lesson02_demo.png)
       butterfly  42.41%
       ladybug    30.70%
@@ -193,8 +199,12 @@ uv run python -m scripts.demo_lesson02
       bee        16.64%
    Результаты совпадают: True
    Нет файла -> ValueError: Файл не найден: ...\missing.jpg
-   Неподдерживаемый тип -> TypeError: Неподдерживаемый тип входа: int. ...
+   Неподдерживаемый тип -> TypeError: Неподдерживаемый тип входа: int. Доступные адаптеры: PreparedImageAdapter, FilePathAdapter, NumpyArrayAdapter
 ```
+
+> Строки `[LOG] create ...` появились на Занятии 3: фабрика обёрнута
+> декоратором `@log_execution` (см.
+> [lesson03_04_patterns_practice.md](lesson03_04_patterns_practice.md)).
 
 Демо-картинка создаётся автоматически в `data/samples/lesson02_demo.png`.
 

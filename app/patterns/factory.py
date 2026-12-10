@@ -12,6 +12,7 @@ from typing import Any, ClassVar
 import numpy as np
 
 from app.patterns.adapter import ImageInput, adapt_image
+from app.patterns.decorators import log_execution
 from app.patterns.singleton import ModelRegistry
 
 
@@ -104,6 +105,7 @@ class ClassifierFactory:
     }
 
     @classmethod
+    @log_execution
     def create(cls, model_type: str) -> BaseClassifier:
         key = model_type.strip().lower()
         klass = cls._registry.get(key)

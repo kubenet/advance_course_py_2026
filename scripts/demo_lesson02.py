@@ -22,25 +22,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.patterns import ClassifierFactory, ModelRegistry  # noqa: E402
-
-
-def ensure_sample_image() -> Path:
-    """Создать демонстрационную картинку, если её ещё нет."""
-    samples = ROOT / "data" / "samples"
-    samples.mkdir(parents=True, exist_ok=True)
-
-    path = samples / "lesson02_demo.png"
-    if not path.exists():
-        height, width = 240, 320
-        x = np.linspace(0, 255, width)
-        y = np.linspace(0, 255, height)
-        grid_x, grid_y = np.meshgrid(x, y)
-        red = grid_x.astype(np.uint8)
-        green = grid_y.astype(np.uint8)
-        blue = np.full_like(red, 128, dtype=np.uint8)
-        Image.fromarray(np.dstack([red, green, blue]), mode="RGB").save(path)
-
-    return path
+from scripts.samples import ensure_sample_image  # noqa: E402
 
 
 def demo_singleton() -> None:
